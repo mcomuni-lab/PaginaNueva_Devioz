@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Panel Administrador — Devioz</title>
+<link rel="stylesheet" href="css/admin.css" />
+</head>
+<body>
+<header class="admin-header">
+  <h1>Panel Administrador — Devioz</h1>
+  <div>
+    <a href="index.html" class="btn ghost">Ver sitio</a>
+    <button id="btn-export" class="btn">Exportar contenido (JSON)</button>
+    <label class="btn ghost">Importar
+      <input type="file" id="file-import" accept="application/json" hidden />
+    </label>
+    <button id="btn-reset" class="btn danger">Restaurar todo</button>
+  </div>
+</header>
+
+<aside class="admin-nav">
+  <a href="#tab-textos" class="active">📝 Textos</a>
+  <a href="#tab-media">🖼️ Imágenes y videos</a>
+  <a href="#tab-servicios">⚙️ Servicios</a>
+  <a href="#tab-caracteristicas">✨ Características</a>
+  <a href="#tab-portafolio">📁 Portafolio</a>
+  <a href="#tab-ventajas">⭐ Ventajas</a>
+  <a href="#tab-productos">📦 Productos</a>
+</aside>
+
+<main class="admin-main">
+
+  <section id="tab-textos" class="tab active">
+    <h2>Textos editables</h2>
+    <p class="hint">Edita cualquier texto del sitio. Los cambios se guardan automáticamente al salir del campo.</p>
+    <div id="texts-form" class="grid-form"></div>
+  </section>
+
+  <section id="tab-media" class="tab">
+    <h2>Imágenes y videos</h2>
+    <p class="hint">Sube imágenes o videos. Se guardan en tu navegador (IndexedDB). Para producción exporta el JSON.</p>
+    <div id="media-form" class="media-list"></div>
+  </section>
+
+  <section id="tab-servicios" class="tab">
+    <h2>Servicios (8 ítems con número y nombre)</h2>
+    <button class="btn small" data-add="services">+ Añadir servicio</button>
+    <div id="services-list" class="cards-list"></div>
+  </section>
+
+  <section id="tab-caracteristicas" class="tab">
+    <h2>Características (tarjetas con imagen)</h2>
+    <button class="btn small" data-add="features">+ Añadir característica</button>
+    <div id="features-list" class="cards-list"></div>
+  </section>
+
+  <section id="tab-portafolio" class="tab">
+    <h2>Portafolio</h2>
+    <h3>Categorías</h3>
+    <button class="btn small" data-add="portCats">+ Añadir categoría</button>
+    <div id="portcats-list" class="cards-list"></div>
+    <h3>Proyectos</h3>
+    <button class="btn small" data-add="portItems">+ Añadir proyecto</button>
+    <div id="portitems-list" class="cards-list"></div>
+  </section>
+
+  <section id="tab-ventajas" class="tab">
+    <h2>Ventajas</h2>
+    <button class="btn small" data-add="advantages">+ Añadir ventaja</button>
+    <div id="advantages-list" class="cards-list"></div>
+  </section>
+
+  <section id="tab-productos" class="tab">
+    <h2>Productos / Paquetes</h2>
+    <button class="btn small" data-add="products">+ Añadir producto</button>
+    <div id="products-list" class="cards-list"></div>
+  </section>
+
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script src="js/db.js"></script>
+<script src="js/data.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>
