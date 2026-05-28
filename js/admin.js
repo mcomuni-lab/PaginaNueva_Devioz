@@ -1,6 +1,59 @@
 (function(){
   let data = STORE.load();
 
+  // ── Etiquetas amigables ───────────────────────────────────────────────────
+  const LABELS = {
+    "hero.eyebrow":   "🏷️ Etiqueta superior Hero",
+    "hero.title1":    "📝 Título Hero — línea 1",
+    "hero.title2":    "✨ Título Hero — línea 2 (acento turquesa)",
+    "hero.title3":    "📝 Título Hero — línea 3",
+    "hero.desc":      "📄 Descripción Hero",
+    "hero.cta":       "🔘 Botón Hero",
+    "serv.title1":    "📝 Servicios — Título parte 1",
+    "serv.title2":    "✨ Servicios — Título parte 2 (acento)",
+    "serv.sub":       "📄 Servicios — Subtítulo",
+    "carac.title":    "📝 Características — Título",
+    "carac.sub":      "📄 Características — Subtítulo",
+    "port.title":     "📝 Portafolio — Título",
+    "port.sub":       "📄 Portafolio — Subtítulo",
+    "vent.banner":    "📣 Ventajas — Texto banner destacado",
+    "vent.bannerSub": "📄 Ventajas — Subtítulo banner",
+    "vent.title":     "📝 Ventajas — Título sección",
+    "prod.eyebrow":   "🏷️ Productos — Etiqueta superior",
+    "prod.title1":    "📝 Productos — Título línea 1",
+    "prod.title2":    "✨ Productos — Título línea 2 (acento)",
+    "prod.sub":       "📄 Productos — Descripción",
+    "foot.about":     "📄 Footer — Descripción empresa",
+    "foot.ctaTitle":  "📝 Footer — Título CTA",
+    "foot.ctaText":   "📄 Footer — Texto CTA",
+    "foot.ctaBtn":    "🔘 Footer — Botón CTA",
+    "foot.year":      "📅 Footer — Año copyright",
+    "foot.tag":       "🏷️ Footer — Slogan"
+  };
+
+  // ── Etiquetas amigables para colores ─────────────────────────────────────
+  const COLOR_LABELS = {
+    "--color-accent":      "🎨 Color acento principal (turquesa)",
+    "--color-accent-dark": "🎨 Color acento oscuro (hover)",
+    "--color-bg-primary":  "🖼️ Fondo oscuro principal",
+    "--color-bg-light":    "🖼️ Fondo secciones claras",
+    "--color-bg-dark":     "🖼️ Fondo secciones muy oscuras",
+    "--color-text":        "✏️ Color texto principal",
+    "--color-text-muted":  "✏️ Color texto secundario",
+    "--color-navbar":      "🖼️ Fondo navbar"
+  };
+
+  // ── Etiquetas para fondos de sección ─────────────────────────────────────
+  const BG_LABELS = {
+    "bg.inicio":         "🏠 Fondo — Sección Hero / Inicio",
+    "bg.servicios":      "⚙️ Fondo — Sección Servicios",
+    "bg.caracteristicas":"✨ Fondo — Sección Características",
+    "bg.portafolio":     "🗂️ Fondo — Sección Portafolio",
+    "bg.ventajas":       "⭐ Fondo — Sección Ventajas",
+    "bg.productos":      "📦 Fondo — Sección Productos",
+    "bg.footer":         "🔻 Fondo — Footer / Contacto"
+  };
+
   // ---------- Tabs nav
   document.querySelectorAll(".admin-nav a").forEach(a=>{
     a.addEventListener("click", e=>{
@@ -23,18 +76,20 @@
   // ---------- TEXTS
   const tForm = document.getElementById("texts-form");
   function renderTexts(){
-    tForm.innerHTML = Object.keys(data.texts).map(k=>`
-      <div class="field">
-        <label>${k}</label>
+    tForm.innerHTML = Object.keys(data.texts).map(k=>{
+      const label = LABELS[k] || k;
+      return `<div class="field">
+        <label>${label}</label>
         <textarea data-key="${k}">${escapeHtml(data.texts[k])}</textarea>
-      </div>`).join("");
+      </div>`;
+    }).join("");
     tForm.querySelectorAll("textarea").forEach(ta=>{
       ta.addEventListener("change", ()=>{ data.texts[ta.dataset.key] = ta.value; save(); });
     });
   }
   function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));}
 
-  // ---------- MEDIA
+  // ---------- MEDIA (logo + hero)
   const mForm = document.getElementById("media-form");
   async function renderMedia(){
     mForm.innerHTML = "";
@@ -74,33 +129,117 @@
     });
   }
 
-  // ---------- LISTS (services, features, portCats, portItems, advantages, products)
-  const schemas = {
-    services: {
-      title: "services-list",
-      fields: [{k:"icon",ph:"Icono (emoji)"},{k:"num",ph:"Número (ej. 150 +)"},{k:"name",ph:"Nombre"}]
-    },
-    features: {
-      title: "features-list",
-      fields: [{k:"tag",ph:"Etiqueta"},{k:"title",ph:"Título"},{k:"img",ph:"URL de imagen", full:true}]
-    },
-    portCats: {
-      title: "portcats-list",
-      fields: [{k:"key",ph:"clave (ej. web)"},{k:"label",ph:"Etiqueta visible"}],
-      wide:true
-    },
-    portItems: {
-      title: "portitems-list",
-      fields: [{k:"cat",ph:"Categoría (key)"},{k:"title",ph:"Título"},{k:"img",ph:"URL imagen", full:true}]
-    },
-    advantages: {
-      title: "advantages-list",
-      fields: [{k:"icon",ph:"Icono"},{k:"title",ph:"Título"},{k:"desc",ph:"Descripción", full:true}]
-    },
-    products: {
-      title: "products-list",
-      fields: [{k:"cat",ph:"Categoría"},{k:"title",ph:"Título"},{k:"accent",ph:"Texto destacado"},{k:"bg",ph:"CSS background", full:true}]
+  // ---------- FONDOS DE SECCIÓN (nuevo)
+  const bgForm = document.getElementById("bg-form");
+  async function renderBgs(){
+    if (!bgForm) return;
+    bgForm.innerHTML = "";
+    for (const key of (data.bgKeys || [])){
+      const wrap = document.createElement("div");
+      wrap.className = "media-item";
+      const blob = await DB.getMedia(key);
+      const url = blob ? URL.createObjectURL(blob) : "";
+      const label = BG_LABELS[key] || key;
+      wrap.innerHTML = `
+        <label>${label}</label>
+        <div class="preview" style="height:120px;background:${url ? `url('${url}') center/cover` : "#0b1b22"};border-radius:8px;border:1px solid #1e3a4a;display:flex;align-items:center;justify-content:center;">
+          ${!url ? `<span style="color:#9fb2b8;font-size:13px">Sin imagen de fondo</span>` : ""}
+        </div>
+        <div class="actions">
+          <label class="btn small">Subir imagen de fondo
+            <input type="file" hidden accept="image/*" data-bgkey="${key}" />
+          </label>
+          <button class="btn small ghost" data-delbg="${key}">Eliminar fondo</button>
+        </div>`;
+      bgForm.appendChild(wrap);
     }
+    bgForm.querySelectorAll('input[type="file"]').forEach(inp=>{
+      inp.addEventListener("change", async ()=>{
+        const f = inp.files[0]; if (!f) return;
+        await DB.setMedia(inp.dataset.bgkey, f);
+        toast("Fondo subido ✓");
+        renderBgs();
+      });
+    });
+    bgForm.querySelectorAll('[data-delbg]').forEach(b=>{
+      b.addEventListener("click", async ()=>{
+        await DB.delMedia(b.dataset.delbg);
+        toast("Fondo eliminado");
+        renderBgs();
+      });
+    });
+  }
+
+  // ---------- COLORES (nuevo)
+  const colorForm = document.getElementById("colors-form");
+  function renderColors(){
+    if (!colorForm) return;
+    if (!data.colors) data.colors = JSON.parse(JSON.stringify(window.DEFAULT_DATA.colors));
+    colorForm.innerHTML = `
+      <p style="color:#7a9bab;font-size:13px;margin-bottom:16px">
+        Los cambios de color se aplican al sitio en tiempo real al hacer clic en "Aplicar colores".
+      </p>` +
+      Object.entries(data.colors).map(([k, v])=>{
+        const label = COLOR_LABELS[k] || k;
+        return `<div class="field" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          <label style="flex:1;min-width:200px">${label}</label>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <input type="color" value="${v}" data-ckey="${k}"
+              style="width:48px;height:36px;border:none;background:none;cursor:pointer;border-radius:6px;" />
+            <input type="text" value="${v}" data-ctkey="${k}"
+              style="width:100px;padding:6px 10px;background:#0b1b22;border:1px solid #1e3a4a;color:#e0eaed;border-radius:6px;font-family:monospace;" />
+          </div>
+        </div>`;
+      }).join("") +
+      `<div style="margin-top:20px;display:flex;gap:10px;">
+        <button id="btn-apply-colors" class="btn">Aplicar colores al sitio</button>
+        <button id="btn-reset-colors" class="btn ghost">Restaurar colores por defecto</button>
+      </div>`;
+
+    // Sync color picker → text input
+    colorForm.querySelectorAll('input[type="color"]').forEach(inp=>{
+      inp.addEventListener("input", ()=>{
+        const textInp = colorForm.querySelector(`input[data-ctkey="${inp.dataset.ckey}"]`);
+        if (textInp) textInp.value = inp.value;
+        data.colors[inp.dataset.ckey] = inp.value;
+      });
+    });
+    // Sync text input → color picker
+    colorForm.querySelectorAll('input[data-ctkey]').forEach(inp=>{
+      inp.addEventListener("change", ()=>{
+        const colorInp = colorForm.querySelector(`input[data-ckey="${inp.dataset.ctkey}"]`);
+        if (colorInp) colorInp.value = inp.value;
+        data.colors[inp.dataset.ctkey] = inp.value;
+      });
+    });
+
+    document.getElementById("btn-apply-colors").addEventListener("click", ()=>{
+      applyColors(data.colors);
+      save();
+      toast("Colores aplicados ✓");
+    });
+    document.getElementById("btn-reset-colors").addEventListener("click", ()=>{
+      data.colors = JSON.parse(JSON.stringify(window.DEFAULT_DATA.colors));
+      save();
+      applyColors(data.colors);
+      renderColors();
+      toast("Colores restaurados");
+    });
+  }
+
+  function applyColors(colors){
+    const root = document.documentElement;
+    Object.entries(colors).forEach(([k,v])=> root.style.setProperty(k, v));
+  }
+
+  // ---------- LISTS
+  const schemas = {
+    services:   { title:"services-list",   fields:[{k:"icon",ph:"Icono (emoji)"},{k:"num",ph:"Número (ej. 150 +)"},{k:"name",ph:"Nombre"}] },
+    features:   { title:"features-list",   fields:[{k:"tag",ph:"Etiqueta"},{k:"title",ph:"Título"},{k:"img",ph:"URL de imagen",full:true}] },
+    portCats:   { title:"portcats-list",   fields:[{k:"key",ph:"clave (ej. web)"},{k:"label",ph:"Etiqueta visible"}], wide:true },
+    portItems:  { title:"portitems-list",  fields:[{k:"cat",ph:"Categoría (key)"},{k:"title",ph:"Título"},{k:"img",ph:"URL imagen",full:true}] },
+    advantages: { title:"advantages-list", fields:[{k:"icon",ph:"Icono"},{k:"title",ph:"Título"},{k:"desc",ph:"Descripción",full:true}] },
+    products:   { title:"products-list",   fields:[{k:"cat",ph:"Categoría"},{k:"title",ph:"Título"},{k:"accent",ph:"Texto destacado"},{k:"bg",ph:"CSS background",full:true}] }
   };
 
   function renderList(name){
@@ -142,8 +281,7 @@
   document.getElementById("btn-export").addEventListener("click", ()=>{
     const blob = new Blob([JSON.stringify(data,null,2)], {type:"application/json"});
     const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = "devioz-content.json"; a.click();
+    const a = document.createElement("a"); a.href=url; a.download="devioz-content.json"; a.click();
     URL.revokeObjectURL(url);
   });
   document.getElementById("file-import").addEventListener("change", e=>{
@@ -156,7 +294,7 @@
     r.readAsText(f);
   });
   document.getElementById("btn-reset").addEventListener("click", async ()=>{
-    if(!confirm("Esto restaurará todos los textos y eliminará las imágenes/videos subidos. ¿Continuar?")) return;
+    if(!confirm("Esto restaurará todos los textos, colores y eliminará las imágenes. ¿Continuar?")) return;
     STORE.reset();
     for (const k of await DB.listKeys()) await DB.delMedia(k);
     data = STORE.load();
@@ -165,7 +303,11 @@
   });
 
   function renderAll(){
-    renderTexts(); renderMedia();
+    renderTexts();
+    renderMedia();
+    renderBgs();
+    renderColors();
+    if (data.colors) applyColors(data.colors);
     Object.keys(schemas).forEach(renderList);
   }
   renderAll();

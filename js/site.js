@@ -1,13 +1,19 @@
 (async function(){
   const data = STORE.load();
 
-  // --- TEXTS
+  // --- COLORES: aplicar variables CSS al root
+  if (data.colors) {
+    const root = document.documentElement;
+    Object.entries(data.colors).forEach(([k,v])=> root.style.setProperty(k, v));
+  }
+
+  // --- TEXTOS
   document.querySelectorAll("[data-edit]").forEach(el=>{
     const k = el.getAttribute("data-edit");
     if (data.texts[k] !== undefined) el.textContent = data.texts[k];
   });
 
-  // --- MEDIA from IndexedDB
+  // --- MEDIA (logo, hero.image, hero.video) desde IndexedDB
   const mediaEls = document.querySelectorAll("[data-media]");
   for (const el of mediaEls){
     const key = el.getAttribute("data-media");
@@ -17,21 +23,75 @@
       el.src = url;
       if (el.tagName === "VIDEO"){ el.load(); el.play().catch(()=>{}); }
     } else {
-      // fallback for hero image
       if (key === "hero.image" && el.tagName === "IMG"){
         el.src = "https://images.unsplash.com/photo-1531403009284-440f080d1e12?w=1200";
       }
     }
   }
 
+  // --- FONDOS DE SECCIÓN desde IndexedDB
+  // Mapeo clave → selector CSS de la sección
+  const BG_SECTIONS = {
+    "bg.inicio":          "#inicio",
+    "bg.servicios":       "#servicios",
+    "bg.caracteristicas": "#caracteristicas",
+    "bg.portafolio":      "#portafolio",
+    "bg.ventajas":        "#ventajas",
+    "bg.productos":       "#productos",
+    "bg.footer":          "#contacto"
+  };
+  for (const [key, selector] of Object.entries(BG_SECTIONS)){
+    const blob = await DB.getMedia(key);
+    if (blob){
+      const url = URL.createObjectURL(blob);
+      const el = document.querySelector(selector);
+      if (el){
+        el.style.backgroundImage = `url('${url}')`;
+        el.style.backgroundSize = "cover";
+        el.style.backgroundPosition = "center";
+        el.style.backgroundRepeat = "no-repeat";
+        // overlay oscuro para mantener legibilidad del texto
+        el.style.backgroundBlendMode = "overlay";
+      }
+    }
+  }
+
   // --- SERVICIOS
   const sg = document.getElementById("services-grid");
-  sg.innerHTML = data.services.map(s=>`
-    <div class="service-card">
+  sg.innerHTML = data.services.map(s=>{
+    const match = (s.num||"").match(/(\d+)/);
+    const numVal = match ? parseInt(match[1]) : 0;
+    const suffix = (s.num||"").replace(/\d+/,"").trim();
+    return `<div class="service-card">
       <div class="icon">${s.icon||"⚙️"}</div>
-      <div class="num">${s.num||""}</div>
+      <div class="num" data-target="${numVal}" data-suffix="${suffix}">0</div>
       <div class="name">${s.name||""}</div>
-    </div>`).join("");
+    </div>`;
+  }).join("");
+
+  const counters = sg.querySelectorAll(".num[data-target]");
+  const animateCounter = (el) => {
+    const target = +el.dataset.target;
+    const suffix = el.dataset.suffix || "";
+    const duration = 1500;
+    const step = target / (duration / 16);
+    let current = 0;
+    const timer = setInterval(()=>{
+      current += step;
+      if(current >= target){
+        el.textContent = target + " " + suffix;
+        clearInterval(timer);
+      } else {
+        el.textContent = Math.floor(current) + " " + suffix;
+      }
+    }, 16);
+  };
+  const observer = new IntersectionObserver((entries)=>{
+    entries.forEach(entry=>{
+      if(entry.isIntersecting){ animateCounter(entry.target); observer.unobserve(entry.target); }
+    });
+  }, {threshold: 0.5});
+  counters.forEach(c => observer.observe(c));
 
   // --- CARACTERÍSTICAS
   const fg = document.getElementById("features-grid");
@@ -58,9 +118,7 @@
         <div class="info"><div class="cat">${cat?cat.label:""}</div><div class="title">${i.title||""}</div></div>
       </div>`;
     }).join("");
-    tabs.querySelectorAll(".port-tab").forEach(t=>{
-      t.onclick = ()=> renderPort(t.dataset.k);
-    });
+    tabs.querySelectorAll(".port-tab").forEach(t=>{ t.onclick = ()=> renderPort(t.dataset.k); });
   }
   renderPort("todos");
 
@@ -84,7 +142,7 @@
       <a href="#" class="btn">Ver paquetes →</a>
     </div>`).join("");
 
-  // smooth nav highlight
+  // --- Smooth nav highlight
   const links = document.querySelectorAll(".nav-link");
   window.addEventListener("scroll", ()=>{
     const y = window.scrollY + 120;
